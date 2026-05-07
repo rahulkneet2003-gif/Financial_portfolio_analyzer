@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Portfolio Analyzer — Professional Edition</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050c1a;--bg2:#091222;--card:#0c1a2e;--card2:#0f2040;
+  --border:rgba(0,200,255,0.12);--borderHot:rgba(0,200,255,0.45);
+  --cyan:#00c8ff;--gold:#f5a623;--green:#0dffb0;--red:#ff4d6d;--purple:#9b59ff;
+  --txt:#e8f0f8;--txt2:#7a94a8;--txt3:#4a6070;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:'Space Grotesk',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 10% 20%,rgba(0,200,255,0.06) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 80%,rgba(155,89,255,0.04) 0%,transparent 60%),
+    linear-gradient(rgba(0,200,255,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,200,255,0.025) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,40px 40px,40px 40px;
+  pointer-events:none;z-index:0;
+}
+.wrap{max-width:1560px;margin:0 auto;padding:2.5rem 2rem;position:relative;z-index:1}
+
+/* HEADER */
+.header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1.5rem;margin-bottom:2.5rem;padding-bottom:1.8rem;border-bottom:1px solid var(--border);animation:slideDown .7s ease both}
+@keyframes slideDown{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+.header-left h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3.4rem);font-weight:800;background:linear-gradient(135deg,var(--cyan) 0%,var(--gold) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1.5px;line-height:1;margin-bottom:.5rem}
+.header-left p{color:var(--txt2);font-size:.95rem;letter-spacing:.3px}
+.header-badge{background:linear-gradient(135deg,rgba(0,200,255,.12),rgba(155,89,255,.1));border:1px solid var(--border);border-radius:10px;padding:.9rem 1.5rem;text-align:right}
+.live{font-size:.75rem;color:var(--green);text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:.4rem;justify-content:flex-end;margin-bottom:.3rem}
+.dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+#clock{font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:var(--txt);font-weight:600}
+
+/* CONTROLS */
+.controls{display:flex;gap:.8rem;margin-bottom:2rem;flex-wrap:wrap;animation:fadeUp .6s .15s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.btn{display:inline-flex;align-items:center;gap:.45rem;padding:.75rem 1.4rem;border-radius:8px;font-size:.87rem;font-weight:600;cursor:pointer;border:none;transition:all .25s ease;font-family:'Space Grotesk',sans-serif}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),#0099cc);color:#030a14;box-shadow:0 4px 18px rgba(0,200,255,.25)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 26px rgba(0,200,255,.4)}
+.btn-ghost{background:transparent;color:var(--cyan);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--cyan);background:rgba(0,200,255,.06)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#d4890a);color:#030a14}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(245,166,35,.35)}
+.btn-red{background:transparent;color:var(--red);border:1px solid rgba(255,77,109,.3)}
+.btn-red:hover{background:rgba(255,77,109,.1);border-color:var(--red)}
+
+/* SUMMARY */
+.summary-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:2rem;animation:fadeUp .6s .2s ease both}
+.s-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;transition:all .3s ease;position:relative;overflow:hidden}
+.s-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,200,255,.04),transparent);pointer-events:none}
+.s-card:hover{border-color:var(--borderHot);transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,200,255,.1)}
+.s-label{font-size:.72rem;color:var(--txt2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:.6rem;font-weight:600}
+.s-value{font-size:1.75rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--cyan);line-height:1}
+.s-value.green{color:var(--green)}.s-value.red{color:var(--red)}.s-value.gold{color:var(--gold)}
+.s-sub{font-size:.75rem;color:var(--txt3);margin-top:.4rem}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:420px 1fr;gap:1.5rem;margin-bottom:1.5rem}
+@media(max-width:1100px){.two-col{grid-template-columns:1fr}}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.8rem;transition:border-color .3s ease;animation:fadeUp .6s ease both}
+.card:hover{border-color:rgba(0,200,255,.22)}
+.card-title{font-size:.8rem;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:1.4rem;display:flex;align-items:center;gap:.55rem}
+.card-title::before{content:'';width:3px;height:14px;background:linear-gradient(180deg,var(--cyan),var(--gold));border-radius:2px;flex-shrink:0}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.fg{display:flex;flex-direction:column;gap:.35rem}
+.fg label{font-size:.75rem;color:var(--txt2);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.fg input,.fg select{background:var(--bg2);border:1px solid var(--border);color:var(--txt);padding:.75rem 1rem;border-radius:8px;font-size:.9rem;transition:all .25s;font-family:'Space Grotesk',sans-serif}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,200,255,.1)}
+.fg input::placeholder{color:var(--txt3)}
+.fg select option{background:var(--card2)}
+.add-btn{grid-column:1/-1;background:linear-gradient(135deg,var(--cyan),#00a8d4);color:#030a14;border:none;padding:.85rem;border-radius:8px;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .25s;font-family:'Space Grotesk',sans-serif;margin-top:.3rem}
+.add-btn:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,200,255,.35)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:1.5rem}
+table{width:100%;border-collapse:collapse;font-size:.875rem;min-width:900px}
+thead{background:linear-gradient(90deg,var(--card2),var(--card));border-bottom:1px solid var(--borderHot)}
+th{padding:1rem 1.1rem;text-align:left;color:var(--cyan);font-weight:700;text-transform:uppercase;font-size:.72rem;letter-spacing:.8px;white-space:nowrap}
+td{padding:.9rem 1.1rem;border-bottom:1px solid rgba(0,200,255,.05);color:var(--txt);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:rgba(0,200,255,.04)}
+.sym{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--gold);font-size:.95rem}
+.mono{font-family:'JetBrains Mono',monospace;font-size:.875rem}
+.up{color:var(--green);font-weight:600}.dn{color:var(--red);font-weight:600}
+.tag{display:inline-block;padding:.2rem .6rem;border-radius:4px;font-size:.7rem;font-weight:700;letter-spacing:.5px}
+.tag.lt{background:rgba(13,255,176,.15);color:var(--green)}.tag.st{background:rgba(255,77,109,.15);color:var(--red)}
+.del-btn{background:rgba(255,77,109,.12);color:var(--red);border:1px solid rgba(255,77,109,.25);padding:.35rem .75rem;border-radius:6px;font-size:.75rem;cursor:pointer;transition:all .2s;font-family:'Space Grotesk',sans-serif;font-weight:600}
+.del-btn:hover{background:rgba(255,77,109,.25)}
+.empty{text-align:center;padding:3rem;color:var(--txt3);font-size:.95rem}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1.5rem;margin-bottom:1.5rem}
+.chart-wrap{position:relative;height:320px}
+
+/* TAX */
+.tax-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;margin-bottom:1.5rem}
+.tax-item{background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--green);border-radius:10px;padding:1.2rem;transition:all .25s}
+.tax-item:hover{border-left-color:var(--cyan);transform:translateX(4px)}
+.tax-item.warn{border-left-color:var(--gold)}.tax-item.alert{border-left-color:var(--red)}
+.tax-title{font-weight:700;font-size:.9rem;margin-bottom:.45rem;color:var(--txt)}
+.tax-detail{font-size:.82rem;color:var(--txt2);line-height:1.6}
+.tax-badge{display:inline-block;margin-top:.6rem;background:rgba(0,200,255,.12);color:var(--cyan);padding:.25rem .7rem;border-radius:4px;font-size:.72rem;font-weight:700;letter-spacing:.4px}
+
+/* RISK */
+.risk-wrap{margin-top:1rem}
+.risk-track{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--green) 0%,var(--gold) 50%,var(--red) 100%);margin:1rem 0 .5rem;overflow:visible}
+.risk-needle{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 0 12px rgba(255,255,255,.6);transition:left .8s cubic-bezier(.34,1.56,.64,1)}
+.risk-labels{display:flex;justify-content:space-between;font-size:.72rem;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px}
+.risk-result{margin-top:1rem;font-size:.9rem;color:var(--txt)}
+#riskLevel{font-weight:700;color:var(--cyan)}
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+.metric-box{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.9rem;text-align:center}
+.metric-val{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;color:var(--cyan)}
+.metric-lbl{font-size:.7rem;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-top:.25rem}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(3,10,22,.92);z-index:100;align-items:center;justify-content:center;padding:1.5rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card2);border:1px solid var(--borderHot);border-radius:18px;width:100%;max-width:820px;max-height:90vh;overflow-y:auto;animation:slideUp .35s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:1.5rem 1.8rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card2);z-index:1}
+.modal-head h2{font-family:'Syne',sans-serif;font-size:1.3rem;color:var(--cyan)}
+.modal-close{background:none;border:none;color:var(--txt2);font-size:1.5rem;cursor:pointer;transition:color .2s;line-height:1}
+.modal-close:hover{color:var(--red)}
+.modal-body{padding:1.8rem}
+.report-header{text-align:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:2px solid var(--border)}
+.report-header h2{font-family:'Syne',sans-serif;font-size:1.8rem;color:var(--cyan);margin-bottom:.3rem}
+.report-header p{color:var(--txt2);font-size:.9rem}
+.report-section{margin-bottom:1.5rem}
+.report-section h3{font-size:1rem;color:var(--gold);text-transform:uppercase;letter-spacing:.8px;margin-bottom:.9rem;padding-bottom:.4rem;border-bottom:1px solid var(--border)}
+.report-kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1.2rem}
+.report-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.9rem;text-align:center}
+.report-kpi .val{font-family:'JetBrains Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--cyan)}
+.report-kpi .val.g{color:var(--green)}.report-kpi .val.r{color:var(--red)}
+.report-kpi .lbl{font-size:.7rem;color:var(--txt3);margin-top:.3rem;text-transform:uppercase;letter-spacing:.5px}
+.report-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:1rem}
+.report-table th{background:var(--bg2);padding:.7rem;text-align:left;color:var(--cyan);font-weight:700;font-size:.72rem;letter-spacing:.5px;text-transform:uppercase}
+.report-table td{padding:.7rem;border-bottom:1px solid var(--border);color:var(--txt)}
+.report-table .up{color:var(--green)}.report-table .dn{color:var(--red)}
+
+/* FOOTER */
+.footer{text-align:center;padding:2rem;border-top:1px solid var(--border);color:var(--txt3);font-size:.8rem;margin-top:1rem}
+.footer span{color:var(--cyan);font-weight:600}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--card2);border:1px solid var(--green);color:var(--txt);padding:.9rem 1.4rem;border-radius:10px;font-size:.88rem;font-weight:600;z-index:200;transform:translateY(100px);opacity:0;transition:all .35s ease;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.show{transform:none;opacity:1}
+
+@media(max-width:640px){
+  .wrap{padding:1.2rem 1rem}
+  .form-grid{grid-template-columns:1fr}
+  .summary-row{grid-template-columns:repeat(2,1fr)}
+  .charts-grid{grid-template-columns:1fr}
+  .report-kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:rgba(0,200,255,.3);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Portfolio Analyzer</h1>
+      <p>Professional Investment &amp; Tax Intelligence Platform — Built for CA Professionals</p>
+    </div>
+    <div class="header-badge">
+      <div class="live"><span class="dot"></span> Live Session</div>
+      <div id="clock">--:--:-- --</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="btn btn-primary" onclick="openReport()">📄 Generate Report</button>
+    <button class="btn btn-gold" onclick="loadSample()">🧪 Load Sample Data</button>
+    <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-ghost" onclick="exportJSON()">💾 Export JSON</button>
+    <button class="btn btn-red" onclick="clearAll()">🗑 Clear All</button>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-row">
+    <div class="s-card">
+      <div class="s-label">Total Invested</div>
+      <div class="s-value mono" id="sTotalInv">₹0</div>
+      <div class="s-sub">Cost basis</div>
+    </div>
+    <div class="s-card">
+      <div class="s-label">Portfolio Value</div>
+      <div class="s-value mono" id="sTotalCur">₹0</div>
+      <div class="s-sub">Mark-to-market</div>
+    </div>
+    <div class="s-card">
+      <div class="s-label">Unrealised P&amp;L</div>
+      <div class="s-value mono" id="sTotalGL">₹0</div>
+      <div class="s-sub" id="sPnlPct">0.00%</div>
+    </div>
+    <div class="s-card">
+      <div class="s-label">Annual Dividends</div>
+      <div class="s-value gold mono" id="sDividend">₹0</div>
+      <div class="s-sub">Estimated yield</div>
+    </div>
+    <div class="s-card">
+      <div class="s-label">STCG Tax</div>
+      <div class="s-value red mono" id="sStcg">₹0</div>
+      <div class="s-sub">@20% (Budget 2024)</div>
+    </div>
+    <div class="s-card">
+      <div class="s-label">LTCG Tax</div>
+      <div class="s-value red mono" id="sLtcg">₹0</div>
+      <div class="s-sub">@12.5% over ₹1.25L</div>
+    </div>
+  </div>
+
+  <!-- FORM + RISK -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">➕ Add Holding</div>
+      <div class="form-grid">
+        <div class="fg">
+          <label>Stock Symbol *</label>
+          <input id="fSym" placeholder="e.g. TCS, RELIANCE" maxlength="12">
+        </div>
+        <div class="fg">
+          <label>Exchange</label>
+          <select id="fExch">
+            <option>NSE</option><option>BSE</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Buy Price (₹) *</label>
+          <input id="fBuy" type="number" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="fg">
+          <label>Current Price (₹) *</label>
+          <input id="fCur" type="number" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="fg">
+          <label>Quantity *</label>
+          <input id="fQty" type="number" placeholder="0" min="1" step="1">
+        </div>
+        <div class="fg">
+          <label>Holding Days *</label>
+          <input id="fDays" type="number" placeholder="365" min="1" step="1" value="365">
+        </div>
+        <div class="fg">
+          <label>Annual Dividend / share (₹)</label>
+          <input id="fDiv" type="number" placeholder="0.00" min="0" step="0.01" value="0">
+        </div>
+        <div class="fg">
+          <label>Sector</label>
+          <select id="fSector">
+            <option>IT</option><option>Banking</option><option>Pharma</option>
+            <option>FMCG</option><option>Auto</option><option>Energy</option>
+            <option>Infra</option><option>Metals</option><option>Other</option>
+          </select>
+        </div>
+        <button class="add-btn" onclick="addStock()">＋ Add to Portfolio</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ Risk Assessment</div>
+      <div class="risk-wrap">
+        <div class="risk-track">
+          <div class="risk-needle" id="riskNeedle" style="left:50%"></div>
+        </div>
+        <div class="risk-labels"><span>Conservative</span><span>Moderate</span><span>Aggressive</span></div>
+        <div class="risk-result" style="margin-top:1rem">Profile: <span id="riskLevel" style="font-weight:700;color:var(--cyan)">—</span> &nbsp;|&nbsp; <span id="riskText" style="color:var(--txt2)">Add stocks to analyse</span></div>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="metric-val" id="mBeta">—</div><div class="metric-lbl">Portfolio Beta</div></div>
+        <div class="metric-box"><div class="metric-val" id="mDiv">—</div><div class="metric-lbl">Diversification</div></div>
+        <div class="metric-box"><div class="metric-val" id="mSharpe">—</div><div class="metric-lbl">Sharpe (est.)</div></div>
+        <div class="metric-box"><div class="metric-val" id="mConc">—</div><div class="metric-lbl">Top Holding %</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-title">📋 Holdings Register</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Symbol</th><th>Exch</th><th>Sector</th>
+            <th>Qty</th><th>Buy ₹</th><th>LTP ₹</th>
+            <th>Invested</th><th>Value</th>
+            <th>P&amp;L ₹</th><th>P&amp;L %</th>
+            <th>Days</th><th>Category</th>
+            <th>Tax ₹</th><th>Dividend ₹</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="16" class="empty">No holdings yet — add stocks above or click "Load Sample Data" to see a demo</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-grid">
+    <div class="card"><div class="card-title">🥧 Allocation by Value</div><div class="chart-wrap"><canvas id="cAlloc"></canvas></div></div>
+    <div class="card"><div class="card-title">📊 P&amp;L per Stock (₹)</div><div class="chart-wrap"><canvas id="cPnl"></canvas></div></div>
+    <div class="card"><div class="card-title">📈 Return % per Stock</div><div class="chart-wrap"><canvas id="cReturn"></canvas></div></div>
+    <div class="card"><div class="card-title">🏢 Sector Breakdown</div><div class="chart-wrap"><canvas id="cSector"></canvas></div></div>
+  </div>
+
+  <!-- TAX -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-title">🎯 Tax Optimisation Engine</div>
+    <div class="tax-grid" id="taxGrid">
+      <div class="tax-item">
+        <div class="tax-title">ℹ️ Getting Started</div>
+        <div class="tax-detail">Add holdings or load sample data to receive personalised tax optimisation suggestions based on Indian tax law (Finance Act 2024).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Built with precision for <span>CA Professionals</span> &nbsp;|&nbsp; Indian Tax Law (Finance Act 2024) &nbsp;|&nbsp;
+    Disclaimer: For educational reference only. Consult a registered Chartered Accountant.
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>📄 Portfolio Analysis Report</h2>
+      <button class="modal-close" onclick="closeReport()">✕</button>
+    </div>
+    <div class="modal-body" id="reportBody"></div>
+    <div style="padding:1rem 1.8rem;border-top:1px solid var(--border);display:flex;gap:.8rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeReport()">Close</button>
+      <button class="btn btn-primary" onclick="printReport()">🖨 Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// STATE
+let portfolio = JSON.parse(localStorage.getItem('pfp_v3') || '[]');
+let charts = {};
+
+// CLOCK
+function tickClock(){
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+}
+setInterval(tickClock,1000); tickClock();
+
+// HELPERS
+const fmtN = v => Math.abs(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt  = v => '₹' + fmtN(v);
+
+function calc(s){
+  const inv  = s.buy * s.qty;
+  const val  = s.cur * s.qty;
+  const gl   = val - inv;
+  const pct  = inv ? (gl / inv) * 100 : 0;
+  const isLT = s.days >= 365;
+  let tax = 0;
+  if(gl > 0){
+    if(isLT){ tax = Math.max(0, gl - 125000) * 0.125; }
+    else     { tax = gl * 0.20; }
+  }
+  const div = (s.div || 0) * s.qty;
+  return {inv, val, gl, pct, isLT, tax, div};
+}
+
+function save(){ localStorage.setItem('pfp_v3', JSON.stringify(portfolio)); }
+
+function toast(msg, color){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = color || 'var(--green)';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ADD
+function addStock(){
+  const sym  = (document.getElementById('fSym').value || '').trim().toUpperCase();
+  const exch = document.getElementById('fExch').value;
+  const buy  = parseFloat(document.getElementById('fBuy').value);
+  const cur  = parseFloat(document.getElementById('fCur').value);
+  const qty  = parseFloat(document.getElementById('fQty').value);
+  const days = parseInt(document.getElementById('fDays').value) || 365;
+  const div  = parseFloat(document.getElementById('fDiv').value) || 0;
+  const sector = document.getElementById('fSector').value;
+
+  if(!sym || !buy || buy<=0 || !cur || cur<=0 || !qty || qty<=0){
+    toast('⚠️ Fill all required fields (Symbol, Buy Price, Current Price, Qty)', 'var(--red)');
+    return;
+  }
+  portfolio.push({id:Date.now(), sym, exch, buy, cur, qty, days, div, sector});
+  save(); clearForm(); render();
+  toast('✅ ' + sym + ' added to portfolio');
+}
+
+function removeStock(id){
+  portfolio = portfolio.filter(s=>s.id!==id);
+  save(); render();
+  toast('🗑 Holding removed','var(--red)');
+}
+
+function clearForm(){
+  ['fSym','fBuy','fCur','fQty','fDiv'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fDays').value='365';
+}
+
+// SAMPLE DATA
+function loadSample(){
+  portfolio = [
+    {id:1,  sym:'TCS',       exch:'NSE',buy:3200,cur:4158,qty:10, days:720,div:85, sector:'IT'},
+    {id:2,  sym:'INFY',      exch:'NSE',buy:1800,cur:1920,qty:25, days:550,div:48, sector:'IT'},
+    {id:3,  sym:'HDFC BANK', exch:'NSE',buy:2450,cur:2890,qty:8,  days:400,div:75, sector:'Banking'},
+    {id:4,  sym:'RELIANCE',  exch:'NSE',buy:2250,cur:2480,qty:15, days:310,div:40, sector:'Energy'},
+    {id:5,  sym:'ITC',       exch:'NSE',buy:210, cur:248, qty:200,days:620,div:8,  sector:'FMCG'},
+    {id:6,  sym:'WIPRO',     exch:'NSE',buy:450, cur:388, qty:50, days:180,div:12, sector:'IT'},
+    {id:7,  sym:'SUNPHARMA', exch:'NSE',buy:960, cur:1340,qty:12, days:890,div:18, sector:'Pharma'},
+    {id:8,  sym:'MARUTI',    exch:'NSE',buy:8500,cur:9800,qty:3,  days:200,div:125,sector:'Auto'},
+  ];
+  save(); render();
+  toast('🧪 Sample portfolio loaded — 8 stocks added');
+}
+
+function clearAll(){
+  if(!confirm('Delete all holdings? This cannot be undone.')) return;
+  portfolio=[]; save(); render();
+  toast('Portfolio cleared','var(--red)');
+}
+
+// RENDER
+function render(){
+  renderSummary();
+  renderTable();
+  renderCharts();
+  renderTax();
+  renderRisk();
+}
+
+function renderSummary(){
+  let inv=0,val=0,div=0,stcg=0,ltcg=0;
+  portfolio.forEach(s=>{
+    const c=calc(s); inv+=c.inv; val+=c.val; div+=c.div;
+    if(c.isLT) ltcg+=c.tax; else stcg+=c.tax;
+  });
+  const gl=val-inv, pct=inv?(gl/inv)*100:0;
+
+  document.getElementById('sTotalInv').textContent = fmt(inv);
+  document.getElementById('sTotalCur').textContent = fmt(val);
+
+  const glEl=document.getElementById('sTotalGL');
+  glEl.textContent = (gl>=0?'+':'-')+fmt(Math.abs(gl));
+  glEl.className='s-value mono '+(gl>=0?'green':'red');
+
+  const pEl=document.getElementById('sPnlPct');
+  pEl.textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';
+  pEl.style.color=pct>=0?'var(--green)':'var(--red)';
+
+  document.getElementById('sDividend').textContent=fmt(div);
+  document.getElementById('sStcg').textContent=fmt(stcg);
+  document.getElementById('sLtcg').textContent=fmt(ltcg);
+}
+
+function renderTable(){
+  const tb=document.getElementById('tbody');
+  if(!portfolio.length){
+    tb.innerHTML='<tr><td colspan="16" class="empty">No holdings yet — add stocks above or click "Load Sample Data" to see a demo</td></tr>';
+    return;
+  }
+  tb.innerHTML=portfolio.map((s,i)=>{
+    const c=calc(s); const up=c.gl>=0;
+    return `<tr>
+      <td style="color:var(--txt3)">${i+1}</td>
+      <td class="sym">${s.sym}</td>
+      <td style="color:var(--txt2)">${s.exch}</td>
+      <td style="color:var(--txt2)">${s.sector}</td>
+      <td class="mono">${s.qty}</td>
+      <td class="mono">₹${fmtN(s.buy)}</td>
+      <td class="mono">₹${fmtN(s.cur)}</td>
+      <td class="mono">₹${fmtN(c.inv)}</td>
+      <td class="mono">₹${fmtN(c.val)}</td>
+      <td class="mono ${up?'up':'dn'}">${up?'+':'-'}₹${fmtN(Math.abs(c.gl))}</td>
+      <td class="${up?'up':'dn'}">${up?'+':''}${c.pct.toFixed(2)}%</td>
+      <td class="mono">${s.days}d</td>
+      <td><span class="tag ${c.isLT?'lt':'st'}">${c.isLT?'LTCG':'STCG'}</span></td>
+      <td class="mono" style="color:var(--red)">₹${fmtN(c.tax)}</td>
+      <td class="mono" style="color:var(--gold)">₹${fmtN(c.div)}</td>
+      <td><button class="del-btn" onclick="removeStock(${s.id})">✕ Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// CHART COLORS
+const COLS=['#00c8ff','#f5a623','#0dffb0','#ff4d6d','#9b59ff','#ff9f43','#48dbfb','#ff6b6b','#54a0ff','#5f27cd'];
+const darkScaleOpts={ticks:{color:'#7a94a8'},grid:{color:'rgba(0,200,255,0.06)'}};
+
+function mkChart(id, cfg){
+  if(charts[id]) charts[id].destroy();
+  const ctx=document.getElementById(id);
+  if(ctx) charts[id]=new Chart(ctx,cfg);
+}
+
+function renderCharts(){
+  if(!portfolio.length){
+    ['cAlloc','cPnl','cReturn','cSector'].forEach(id=>{if(charts[id]){charts[id].destroy();delete charts[id];}});
+    return;
+  }
+  const labs  = portfolio.map(s=>s.sym);
+  const vals  = portfolio.map(s=>+calc(s).val.toFixed(2));
+  const pnls  = portfolio.map(s=>+calc(s).gl.toFixed(2));
+  const rets  = portfolio.map(s=>+calc(s).pct.toFixed(2));
+
+  mkChart('cAlloc',{
+    type:'doughnut',
+    data:{labels:labs,datasets:[{data:vals,backgroundColor:COLS,borderColor:'#050c1a',borderWidth:2,hoverOffset:10}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#e8f0f8',font:{family:'Space Grotesk'},padding:14,boxWidth:12}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ₹${fmtN(c.raw)}`}}
+      }
+    }
+  });
+
+  mkChart('cPnl',{
+    type:'bar',
+    data:{labels:labs,datasets:[{label:'P&L (₹)',data:pnls,
+      backgroundColor:pnls.map(v=>v>=0?'rgba(13,255,176,.75)':'rgba(255,77,109,.75)'),
+      borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#7a94a8'}},tooltip:{callbacks:{label:c=>`P&L: ₹${fmtN(c.raw)}`}}},
+      scales:{x:{...darkScaleOpts},y:{...darkScaleOpts,ticks:{...darkScaleOpts.ticks,callback:v=>'₹'+Number(v).toLocaleString('en-IN')}}}
+    }
+  });
+
+  mkChart('cReturn',{
+    type:'bar',
+    data:{labels:labs,datasets:[{label:'Return %',data:rets,
+      backgroundColor:rets.map(v=>v>=0?'rgba(0,200,255,.7)':'rgba(155,89,255,.7)'),
+      borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#7a94a8'}},tooltip:{callbacks:{label:c=>`Return: ${c.raw}%`}}},
+      scales:{x:{...darkScaleOpts},y:{...darkScaleOpts,ticks:{...darkScaleOpts.ticks,callback:v=>v+'%'}}}
+    }
+  });
+
+  const secMap={};
+  portfolio.forEach(s=>{const v=calc(s).val;secMap[s.sector]=(secMap[s.sector]||0)+v;});
+  mkChart('cSector',{
+    type:'doughnut',
+    data:{labels:Object.keys(secMap),datasets:[{data:Object.values(secMap).map(v=>+v.toFixed(2)),
+      backgroundColor:COLS.slice().reverse(),borderColor:'#050c1a',borderWidth:2,hoverOffset:10}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#e8f0f8',font:{family:'Space Grotesk'},padding:14,boxWidth:12}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ₹${fmtN(c.raw)}`}}
+      }
+    }
+  });
+}
+
+function renderTax(){
+  const g=document.getElementById('taxGrid');
+  if(!portfolio.length){
+    g.innerHTML='<div class="tax-item"><div class="tax-title">ℹ️ Getting Started</div><div class="tax-detail">Add holdings or load sample data to receive personalised suggestions based on Finance Act 2024.</div></div>';
+    return;
+  }
+  const sugs=[];
+
+  // STCG → LTCG
+  const stcg=portfolio.filter(s=>!calc(s).isLT&&calc(s).gl>0);
+  if(stcg.length){
+    const tot=stcg.reduce((a,s)=>a+calc(s).gl,0);
+    const sav=tot*(0.20-0.125);
+    sugs.push({cls:'',title:'📅 Convert STCG → LTCG by Holding Longer',
+      detail:`${stcg.map(s=>s.sym).join(', ')} have short-term gains of ₹${fmtN(tot)}. Holding to 365+ days cuts your tax rate from 20% to 12.5%, saving ₹${fmtN(sav)}.`,
+      badge:'Save: ₹'+fmtN(sav)});
+  }
+
+  // Loss harvesting
+  const losses=portfolio.filter(s=>calc(s).gl<0);
+  if(losses.length){
+    const tot=Math.abs(losses.reduce((a,s)=>a+calc(s).gl,0));
+    sugs.push({cls:'warn',title:'💡 Tax Loss Harvesting Opportunity',
+      detail:`${losses.map(s=>s.sym).join(', ')} carry unrealised losses of ₹${fmtN(tot)}. Realising them before 31 March can offset taxable gains under Sec 70 & 74 of the IT Act.`,
+      badge:'Offsettable: ₹'+fmtN(tot)});
+  }
+
+  // LTCG exemption
+  const ltcgG=portfolio.filter(s=>calc(s).isLT&&calc(s).gl>0).reduce((a,s)=>a+calc(s).gl,0);
+  if(ltcgG>0){
+    const ex=Math.min(ltcgG,125000);
+    sugs.push({cls:'',title:'✅ LTCG Annual Exemption — ₹1,25,000',
+      detail:`Your LTCG stands at ₹${fmtN(ltcgG)}. Budget 2024 exempts the first ₹1,25,000. Taxable LTCG = ₹${fmtN(Math.max(0,ltcgG-125000))} @ 12.5%.`,
+      badge:'Exempt: ₹'+fmtN(ex)});
+  }
+
+  // Concentration
+  const sectors=[...new Set(portfolio.map(s=>s.sector))];
+  if(sectors.length<3){
+    sugs.push({cls:'alert',title:'⚠️ Concentration Risk — Diversify Sectors',
+      detail:`Portfolio spans only ${sectors.length} sector(s): ${sectors.join(', ')}. CA best practice recommends 5+ sectors. Consider Banking, Pharma, FMCG, or Infra exposure.`,
+      badge:'Risk flag'});
+  }
+
+  // Dividends
+  const totDiv=portfolio.reduce((a,s)=>a+calc(s).div,0);
+  if(totDiv>0){
+    sugs.push({cls:'',title:'💰 Dividend Income — Slab Rate Tax (post-2020)',
+      detail:`Estimated annual dividends: ₹${fmtN(totDiv)}. Dividends are taxable at your income-tax slab rate. If dividends per company exceed ₹5,000 p.a., TDS u/s 194 applies. Check Form 26AS.`,
+      badge:'Annual dividend: ₹'+fmtN(totDiv)});
+  }
+
+  // 80C suggestion
+  sugs.push({cls:'',title:'📋 Section 80C — Invest in ELSS for Tax Deduction',
+    detail:`Invest up to ₹1,50,000 in ELSS mutual funds for 80C deduction — shortest lock-in (3 years) among all 80C instruments with equity-linked upside potential.`,
+    badge:'Max deduction: ₹1,50,000'});
+
+  // STT
+  sugs.push({cls:'',title:'📑 Securities Transaction Tax (STT) Reminder',
+    detail:`STT is levied at 0.1% on equity delivery trades and 0.025% on intraday. STT paid on taxable STCG is NOT deductible but must be reported in ITR. Maintain broker contract notes.`,
+    badge:'Compliance note'});
+
+  g.innerHTML=sugs.map(s=>`<div class="tax-item ${s.cls}"><div class="tax-title">${s.title}</div><div class="tax-detail">${s.detail}</div><span class="tax-badge">${s.badge}</span></div>`).join('');
+}
+
+function renderRisk(){
+  if(!portfolio.length){
+    document.getElementById('riskNeedle').style.left='50%';
+    ['riskLevel','riskText','mBeta','mDiv','mSharpe','mConc'].forEach(id=>{
+      document.getElementById(id).textContent=id==='riskText'?'Add stocks to analyse':'—';
+    });
+    return;
+  }
+  const rets=portfolio.map(s=>calc(s).pct);
+  const avg=rets.reduce((a,b)=>a+b,0)/rets.length;
+  const stdDev=Math.sqrt(rets.reduce((s,r)=>s+Math.pow(r-avg,2),0)/rets.length);
+  const totalVal=portfolio.reduce((a,s)=>a+calc(s).val,0);
+  const maxPos=Math.max(...portfolio.map(s=>calc(s).val));
+  const concPct=totalVal?(maxPos/totalVal)*100:0;
+  const sectors=new Set(portfolio.map(s=>s.sector)).size;
+  const beta=Math.min(2.5,Math.max(0.2,(stdDev/20+concPct/200))).toFixed(2);
+  const sharpe=stdDev>0?((avg-6)/stdDev).toFixed(2):'N/A';
+  const divScore=Math.min(sectors/8*100,100).toFixed(0)+'%';
+  const riskScore=concPct*0.4+Math.min(stdDev,80)*0.6;
+  let lv,tx,pos;
+  if(riskScore<28){lv='Conservative';tx='stable, low-volatility profile';pos='18%';}
+  else if(riskScore<55){lv='Moderate';tx='balanced growth-income profile';pos='50%';}
+  else{lv='Aggressive';tx='high-growth, high-volatility exposure';pos='82%';}
+
+  document.getElementById('riskNeedle').style.left=pos;
+  document.getElementById('riskLevel').textContent=lv;
+  document.getElementById('riskText').textContent=tx;
+  document.getElementById('mBeta').textContent=beta;
+  document.getElementById('mDiv').textContent=divScore;
+  document.getElementById('mSharpe').textContent=sharpe;
+  document.getElementById('mConc').textContent=concPct.toFixed(1)+'%';
+}
+
+// REPORT
+function openReport(){
+  if(!portfolio.length){toast('Add stocks to generate a report','var(--red)');return;}
+  let inv=0,val=0,div=0,stcg=0,ltcg=0;
+  portfolio.forEach(s=>{const c=calc(s);inv+=c.inv;val+=c.val;div+=c.div;if(c.isLT)ltcg+=c.tax;else stcg+=c.tax;});
+  const gl=val-inv,pct=inv?(gl/inv)*100:0;
+  const date=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+  const rows=portfolio.map((s,i)=>{
+    const c=calc(s);const up=c.gl>=0;
+    return `<tr>
+      <td>${i+1}. ${s.sym} (${s.exch})</td>
+      <td>₹${fmtN(s.buy)}</td><td>₹${fmtN(s.cur)}</td><td>${s.qty}</td>
+      <td>₹${fmtN(c.inv)}</td><td>₹${fmtN(c.val)}</td>
+      <td class="${up?'up':'dn'}">${up?'+':'-'}₹${fmtN(Math.abs(c.gl))}</td>
+      <td class="${up?'up':'dn'}">${c.pct.toFixed(2)}%</td>
+      <td>${s.days}d / ${c.isLT?'LTCG':'STCG'}</td>
+      <td style="color:var(--red)">₹${fmtN(c.tax)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('reportBody').innerHTML=`
+    <div class="report-header">
+      <h2>Portfolio Analysis Report</h2>
+      <p>Prepared: ${date} &nbsp;|&nbsp; ${portfolio.length} Holdings &nbsp;|&nbsp; Finance Act 2024 (India)</p>
+    </div>
+    <div class="report-section">
+      <h3>Executive Summary</h3>
+      <div class="report-kpi-grid">
+        <div class="report-kpi"><div class="val">₹${fmtN(inv)}</div><div class="lbl">Total Invested</div></div>
+        <div class="report-kpi"><div class="val">₹${fmtN(val)}</div><div class="lbl">Current Value</div></div>
+        <div class="report-kpi"><div class="val ${gl>=0?'g':'r'}">${gl>=0?'+':'-'}₹${fmtN(Math.abs(gl))}</div><div class="lbl">P&L</div></div>
+        <div class="report-kpi"><div class="val ${pct>=0?'g':'r'}">${pct>=0?'+':''}${pct.toFixed(2)}%</div><div class="lbl">Return</div></div>
+        <div class="report-kpi"><div class="val">₹${fmtN(div)}</div><div class="lbl">Annual Dividends</div></div>
+        <div class="report-kpi"><div class="val r">₹${fmtN(stcg+ltcg)}</div><div class="lbl">Total Tax Liability</div></div>
+      </div>
+    </div>
+    <div class="report-section">
+      <h3>Tax Summary (Finance Act 2024)</h3>
+      <div class="report-kpi-grid">
+        <div class="report-kpi"><div class="val r">₹${fmtN(stcg)}</div><div class="lbl">STCG Tax @ 20%</div></div>
+        <div class="report-kpi"><div class="val r">₹${fmtN(ltcg)}</div><div class="lbl">LTCG Tax @ 12.5%</div></div>
+        <div class="report-kpi"><div class="val">₹1,25,000</div><div class="lbl">LTCG Exemption</div></div>
+      </div>
+    </div>
+    <div class="report-section">
+      <h3>Holdings Detail</h3>
+      <table class="report-table">
+        <thead><tr><th>Stock</th><th>Buy</th><th>LTP</th><th>Qty</th><th>Invested</th><th>Value</th><th>P&L</th><th>Return%</th><th>Period/Type</th><th>Tax</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="report-section">
+      <h3>Disclaimer</h3>
+      <p style="font-size:.8rem;color:var(--txt2);line-height:1.7">This report is generated for educational and reference purposes only. Tax calculations are simplified estimates. Actual liability may vary based on grandfathering, surcharge, cess, and individual circumstances. Consult a Registered Chartered Accountant before making tax or investment decisions.</p>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeReport(){ document.getElementById('modalOverlay').classList.remove('open'); }
+
+function printReport(){
+  const body=document.getElementById('reportBody').innerHTML;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Portfolio Report</title>
+  <style>
+    body{font-family:'Segoe UI',sans-serif;background:#fff;color:#111;padding:2rem;max-width:920px;margin:0 auto}
+    h2{font-size:1.8rem;color:#004a7c;margin-bottom:.3rem}
+    h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.8px;color:#004a7c;border-bottom:2px solid #dde8f4;padding-bottom:.4rem;margin:1.5rem 0 .8rem}
+    .report-kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:1rem}
+    .report-kpi{border:1px solid #dde8f4;border-radius:8px;padding:.8rem;text-align:center}
+    .val{font-size:1.3rem;font-weight:700;color:#005a9e;font-family:monospace}
+    .val.g{color:#006d36}.val.r{color:#b00020}
+    .lbl{font-size:.67rem;color:#666;margin-top:.3rem;text-transform:uppercase;letter-spacing:.4px}
+    table{width:100%;border-collapse:collapse;font-size:.78rem}
+    th{background:#f0f6fb;padding:.6rem;text-align:left;color:#004a7c;font-size:.7rem;text-transform:uppercase}
+    td{padding:.6rem;border-bottom:1px solid #eee}
+    .up{color:#006d36;font-weight:600}.dn{color:#b00020;font-weight:600}
+    p{font-size:.8rem;color:#555;line-height:1.7}
+    .report-header{text-align:center;border-bottom:2px solid #dde8f4;padding-bottom:1.2rem;margin-bottom:1.5rem}
+    .report-header p{color:#666;font-size:.88rem}
+    @media print{body{padding:.5rem}}
+  </style></head><body>${body}</body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+
+// EXPORT
+function exportCSV(){
+  if(!portfolio.length){toast('No data to export','var(--red)');return;}
+  const h='Symbol,Exchange,Sector,Buy,LTP,Qty,Days,Dividend,Invested,Value,PnL,Return%,Category,Tax\n';
+  const rows=portfolio.map(s=>{const c=calc(s);return`${s.sym},${s.exch},${s.sector},${s.buy},${s.cur},${s.qty},${s.days},${s.div},${c.inv.toFixed(2)},${c.val.toFixed(2)},${c.gl.toFixed(2)},${c.pct.toFixed(2)},${c.isLT?'LTCG':'STCG'},${c.tax.toFixed(2)}`;}).join('\n');
+  dl(h+rows,'portfolio.csv','text/csv'); toast('📥 CSV exported');
+}
+function exportJSON(){
+  if(!portfolio.length){toast('No data to export','var(--red)');return;}
+  dl(JSON.stringify(portfolio,null,2),'portfolio.json','application/json'); toast('📥 JSON exported');
+}
+function dl(content,name,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();
+}
+
+// KEYBOARD
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeReport();
+  if(e.key==='Enter'&&document.activeElement.tagName==='INPUT') addStock();
+});
+document.getElementById('modalOverlay').addEventListener('click',e=>{
+  if(e.target===e.currentTarget) closeReport();
+});
+
+// INIT
+render();
+</script>
+</body>
+</html>
